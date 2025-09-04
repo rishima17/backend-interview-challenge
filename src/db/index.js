@@ -2,10 +2,12 @@ const sqlite3 = require('sqlite3');
 const { open } = require('sqlite');
 
 async function initDB() {
-  const db = await open({
-    filename: process.env.DATABASE_URL || './data/tasks.sqlite3',
-    driver: sqlite3.Database,
-  });
+   const db = await open({
+  filename: process.env.DATABASE_URL || '/tmp/tasks.sqlite3', // writable path on Render
+  driver: sqlite3.Database,
+});
+
+ 
 
   // Tasks table
   await db.exec(`
