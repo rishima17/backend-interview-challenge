@@ -1,98 +1,199 @@
-# Backend Interview Challenge - Task Sync API
+.📌 Backend Interview Challenge – Sync-Enabled Task Management API
+=> Approach to the Sync Problem
 
-This is a backend developer interview challenge focused on building a sync-enabled task management API. The challenge evaluates understanding of REST APIs, data synchronization, offline-first architecture, and conflict resolution.
+Implemented a sync_queue table to track pending synchronization tasks.
 
-## 📚 Documentation Overview
+A SyncService processes these tasks in batches (default batch size = 50, configurable via SYNC_BATCH_SIZE).
 
-Please read these documents in order:
+For each pending task:
 
-1. **[📋 Submission Instructions](./docs/SUBMISSION_INSTRUCTIONS.md)** - How to submit your solution (MUST READ)
-2. **[📝 Requirements](./docs/REQUIREMENTS.md)** - Detailed challenge requirements and implementation tasks
-3. **[🔌 API Specification](./docs/API_SPEC.md)** - Complete API documentation with examples
-4. **[🤖 AI Usage Guidelines](./docs/AI_GUIDELINES.md)** - Guidelines for using AI tools during the challenge
+If successful → mark task as synced and update last_synced_at.
 
-**⚠️ Important**: DO NOT create pull requests against this repository. All submissions must be through private forks.
+If failed → increment retry_attempts.
 
-## Challenge Overview
+If retries exceed SYNC_RETRY_ATTEMPTS (default 3) → mark as failed.
 
-Candidates are expected to implement a backend API that:
-- Manages tasks (CRUD operations)
-- Supports offline functionality with a sync queue
-- Handles conflict resolution when syncing
-- Provides robust error handling
+This ensures:
 
-## Project Structure
+Reliability → failed syncs are retried a limited number of times.
 
-```
+Scalability → batch processing avoids overloading the system.
+
+Data Integrity → only successful tasks are marked as synced.
+
+📌 Assumptions
+
+The database is SQLite (can be replaced with any SQL DB with minor changes).
+
+Syncing is one-way (local DB → remote system).
+
+SYNC_BATCH_SIZE and SYNC_RETRY_ATTEMPTS can be configured via .env.
+
+Failed syncs after max retries are not retried again (marked as permanently failed).
+
+Time is stored in ISO format for cross-platform consistency.
+
+Overview
+
+This project implements a backend API for a task management application that supports offline functionality and synchronization when users come back online.
+
+It covers:
+
+REST API design
+
+Offline-first architecture
+
+Sync queue for create/update/delete
+
+Last-write-wins conflict resolution
+
+Error handling and retries
+
+🛠️ Tech Stack
+
+Node.js + Express – REST API server
+
+SQLite3 – Local database storage
+
+UUID – Task IDs
+
+dotenv – Environment variables
+
+Nodemon – Development hot reload
+
+Jest – Unit testing
+
+📂 Project Structure
 backend-interview-challenge/
 ├── src/
-│   ├── db/             # Database setup and configuration
-│   ├── models/         # Data models (if needed)
-│   ├── services/       # Business logic (TO BE IMPLEMENTED)
-│   ├── routes/         # API endpoints (TO BE IMPLEMENTED)
-│   ├── middleware/     # Express middleware
-│   ├── types/          # TypeScript interfaces
-│   └── server.ts       # Express server setup
-├── tests/              # Test files
-├── docs/               # Documentation
-└── package.json        # Dependencies and scripts
-```
+│ ├── db/
+│ │ └── index.js # SQLite setup & initialization
+│ ├── services/
+│ │ ├── taskService.js # CRUD + sync queue updates
+│ │ └── syncService.js # Sync orchestration
+│ ├── routes/
+│ │ ├── tasks.js # Task endpoints
+│ │ └── sync.js # Sync endpoints
+│ ├── middleware/
+│ │ └── errorHandler.js # Error handling middleware
+│ ├── server.js # Express server setup
+│ └── app.js # Express app (separated from server)
+├── tests/
+│ └── task.test.js # Unit tests
+├── docs/
+│ └── README.md # Documentation (this file)
+├── .env # Environment variables
+├── package.json
 
-## Getting Started
+⚡ Features Implemented
 
-### Prerequisites
-- Node.js (v18 or higher)
-- npm or yarn
+CRUD for Tasks
 
-### Setup
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Copy environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-4. Run the development server:
-   ```bash
-   npm run dev
-   ```
+POST /api/tasks → Create
 
-### Available Scripts
+GET /api/tasks → Get all
 
-- `npm run dev` - Start development server with hot reload
-- `npm run build` - Build TypeScript to JavaScript
-- `npm run start` - Start production server
-- `npm test` - Run tests
-- `npm run test:ui` - Run tests with UI
-- `npm run lint` - Run ESLint
-- `npm run typecheck` - Check TypeScript types
+GET /api/tasks/:id → Get by ID
 
-## Your Task
+PUT /api/tasks/:id → Update
 
-### Key Implementation Files
+DELETE /api/tasks/:id → Soft delete
 
-You'll need to implement the following services and routes:
+Sync Queue
 
-- `src/services/taskService.ts` - Task CRUD operations
-- `src/services/syncService.ts` - Sync logic and conflict resolution  
-- `src/routes/tasks.ts` - REST API endpoints
-- `src/routes/sync.ts` - Sync-related endpoints
+Tracks create/update/delete operations
 
-### Before Submission
+Retries failed sync (configurable max attempts)
 
-Ensure all of these pass:
-```bash
-npm test          # All tests must pass
-npm run lint      # No linting errors
-npm run typecheck # No TypeScript errors
-```
+Last-write-wins conflict resolution
 
-### Time Expectation
+Error Handling
 
-This challenge is designed to take 2-3 hours to complete.
+Centralized error middleware
 
-## License
+Graceful DB/network failures
 
-This project is for interview purposes only.
+Clear error responses
+
+🔑 Environment Variables
+
+.env file example:
+
+PORT=3000
+NODE_ENV=development
+DATABASE_URL=./data/tasks.sqlite3
+SYNC_BATCH_SIZE=50
+SYNC_RETRY_ATTEMPTS=3
+API_BASE_URL=http://localhost:3000/api
+
+📌 How to Run the Project
+
+Clone the repo:
+
+git clone <repo-url>
+cd backend-interview-challenge
+
+Install dependencies:
+
+npm install
+
+Set environment variables (create .env):
+
+PORT=8080
+SYNC_BATCH_SIZE=50
+SYNC_RETRY_ATTEMPTS=3
+
+Start the server:
+
+npm run start
+
+or run in dev mode:
+
+npm run dev
+
+Run the sync service manually (example):
+
+node src/services/syncService.js
+
+📌 How to Test
+
+Run Jest tests:
+
+npm test
+
+Run ESLint:
+
+npm run lint
+
+Run ESLint with auto-fix:
+
+npm run lint:fix
+
+⚖️ Assumptions & Decisions
+
+Used JavaScript (CommonJS) instead of TypeScript for simplicity.
+
+completed stored as 0/1 in DB but returned as boolean in API responses.
+
+Conflict resolution: Last write wins, based on updated_at.
+
+Sync queue retries: default 3 attempts (from .env).
+
+Batch sync size: default 50 tasks (configurable).
+
+✅ Checklist Before Submission
+
+All CRUD endpoints implemented
+
+Sync queue with retry + conflict resolution
+
+Tests run successfully (npm test)
+
+Lint check passes (npm run lint)
+
+README updated with approach and assumptions
+
+👩‍💻 Author
+
+Candidate: Rishima
+Submission for Backend Developer Interview Challenge.
